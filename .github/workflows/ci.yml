@@ -90,9 +90,8 @@ jobs:
           REGION: ${{ vars.REGION }}
           REGISTRY: ${{ vars.REGISTRY }}
           REPOSITORY: jobqueue
-          DB_CLUSTER: ${{ vars.DB_CLUSTER }}
-          DB_NAME: ${{ vars.DB_NAME }}
-          DB_USER: ${{ vars.DB_USER }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PG_CA_B64: ${{ secrets.PG_CA_B64 }}
           WORKER_COUNT: "1"
           WORKER_SLOTS: ${{ vars.WORKER_SLOTS || '4' }}
           API_SIZE: ${{ vars.API_SIZE }}

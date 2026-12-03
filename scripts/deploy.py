@@ -60,7 +60,7 @@ def render(digest, count):
     if env("API_TOKEN") == env("ADMIN_TOKEN"):
         raise SystemExit("API_TOKEN and ADMIN_TOKEN must be distinct")
     # Replace parsed scalar nodes, not raw YAML. Tokens may contain YAML punctuation.
-    values = {k: env(k) for k in ("REGION", "DB_CLUSTER", "DB_NAME", "DB_USER", "API_TOKEN",
+    values = {k: env(k) for k in ("REGION", "DATABASE_URL", "PG_CA_B64", "API_TOKEN",
               "ADMIN_TOKEN", "ADMISSION_HIGH", "ADMISSION_LOW", "REGISTRY", "REPOSITORY",
               "API_SIZE", "WORKER_SIZE", "WORKER_SLOTS")}
     values.update(DIGEST=digest, WORKER_COUNT=count)

@@ -1,16 +1,10 @@
 # Rendered by scripts/deploy.py after CI tests the exact image. Not a source build.
 name: durable-job-api
 region: __REGION__
-databases:
-  - name: jobsdb
-    engine: PG
-    version: "16"
-    production: true
-    cluster_name: __DB_CLUSTER__
-    db_name: __DB_NAME__
-    db_user: __DB_USER__
+# The database already exists. This release must never provision a database.
 envs:
-  - {key: DATABASE_URL, value: "${jobsdb.DATABASE_URL}", scope: RUN_TIME}
+  - {key: DATABASE_URL, value: __DATABASE_URL__, type: SECRET, scope: RUN_TIME}
+  - {key: PG_CA_B64, value: __PG_CA_B64__, type: SECRET, scope: RUN_TIME}
 ingress:
   rules:
     - component: {name: api}
@@ -32,7 +26,7 @@ services:
       repository: __REPOSITORY__
       digest: __DIGEST__
       # No source branch, tag or deploy_on_push subscription.
-    run_command: uvicorn jobqueue.api:app --host 0.0.0.0 --port 8080
+    run_command: python -m jobqueue.cloud_start api
     http_port: 8080
     instance_size_slug: __API_SIZE__
     instance_count: 1
@@ -50,7 +44,7 @@ services:
 workers:
   - name: worker
     image: *image
-    run_command: python -m jobqueue.worker
+    run_command: python -m jobqueue.cloud_start worker
     instance_size_slug: __WORKER_SIZE__
     instance_count: __WORKER_COUNT__
     envs:
@@ -67,7 +61,7 @@ jobs:
   - name: migrate
     kind: PRE_DEPLOY
     image: *image
-    run_command: python -m jobqueue.migrate
+    run_command: python -m jobqueue.cloud_start migrate
     instance_count: 1
     instance_size_slug: __API_SIZE__
 alerts:

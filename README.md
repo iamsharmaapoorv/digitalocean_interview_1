@@ -74,7 +74,7 @@ pip install -r requirements-dev.txt
 TEST_DATABASE_URL='postgresql://test_role:password@localhost:5432/postgres' python -m pytest -q
 ```
 
-The tests cover parallel claims and schedulers, ambiguous submissions, cancellation races, stale fencing, lease renewal, subprocess timeouts, dead-letter exhaustion, and a real worker `SIGKILL`. The separate [open-loop load drill](tests/load/spike.js) sends 3,000 jobs over a minute, continues baseline arrivals during recovery, and reconciles each acknowledged ID. CI tests an immutable image; the [deployment guide](docs/deployment.md) explains the approval gate, rollback and backup restore checks.
+The tests cover parallel claims and schedulers, ambiguous submissions, cancellation races, stale fencing, lease renewal, subprocess timeouts, dead-letter exhaustion, and a real worker `SIGKILL`. The separate [open-loop load drill](tests/load/spike.js) sends 3,000 jobs over a minute, continues baseline arrivals during recovery, and reconciles each acknowledged ID. With releases enabled, passing pushes to `main` automatically deploy their tested image to DigitalOcean. Pull requests only run CI. See the [deployment guide](docs/deployment.md) for rollback and backup restore checks.
 
 ## Alternative: DigitalOcean Kubernetes (DOKS)
 

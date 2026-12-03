@@ -6,7 +6,7 @@ from deploy import render, verify_shape
 
 def main():
     # Dummy values only; no secrets, cloud metadata or client calls.
-    for k in ("REGION", "DB_CLUSTER", "DB_NAME", "DB_USER", "REGISTRY", "REPOSITORY", "API_SIZE", "WORKER_SIZE"):
+    for k in ("REGION", "DATABASE_URL", "PG_CA_B64", "REGISTRY", "REPOSITORY", "API_SIZE", "WORKER_SIZE"):
         os.environ[k] = "test-only"
     os.environ.update(API_TOKEN="dummy:caller", ADMIN_TOKEN="dummy:#admin", WORKER_SLOTS="4",
                       ADMISSION_HIGH="6000", ADMISSION_LOW="4000")
@@ -20,9 +20,12 @@ def main():
     for k in ("API_TOKEN", "ADMIN_TOKEN"):
         assert api_env[k]["type"] == "SECRET" and api_env[k]["value"] == os.environ[k]
         assert all(e["key"] != k for e in app["envs"])
-    assert app["envs"][0]["value"] == "${jobsdb.DATABASE_URL}"
-    assert app["databases"][0]["production"] and app["databases"][0]["version"] == "16"
-    assert app["jobs"][0]["run_command"] == "python -m jobqueue.migrate"
+    assert "databases" not in app, "a release must not request another managed database"
+    for var in app["envs"]:
+        assert var["type"] == "SECRET" and var["value"] == os.environ[var["key"]]
+    assert {v["key"] for v in app["envs"]} == {"DATABASE_URL", "PG_CA_B64"}
+    for kind, role in (("services", "api"), ("workers", "worker"), ("jobs", "migrate")):
+        assert app[kind][0]["run_command"] == f"python -m jobqueue.cloud_start {role}"
     assert app["ingress"]["rules"] == [{"component": {"name": "api"}, "match": {"path": {"prefix": "/"}}}]
     print("Release template passed offline checks.")
 
