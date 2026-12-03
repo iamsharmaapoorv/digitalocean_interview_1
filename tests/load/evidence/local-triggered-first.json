@@ -1,0 +1,64 @@
+{
+  "run": "triggered",
+  "image_id": "sha256:31a590c66c1445d0202df7d8316e82a0c315b949850103f62769951d76e60450",
+  "scope": "local Docker; not App Platform",
+  "observed_from_unix_ms": 1796278072799,
+  "observed_through_unix_ms": 1796278492662,
+  "seconds_observed_with_ready_at_least_ten": 88.941,
+  "finishes_in_those_intervals": 3089,
+  "observed_backlogged_finishes_per_s": 34.731,
+  "sha256": {
+    "result.json": "280ae0482fb6707795c726106a26c7f4569d59dd60cd16475671da8880537706",
+    "events.ndjson": "02b96445879bc093fe79c4a929e37c2448d445dea45d30646b6281b4931685ba",
+    "jobs.csv": "a3c4a5f84fd46a75cae8e9e685d4b26853404cd147b46a0194ddaf1940e52173",
+    "k6-summary.json": "55dab64f87c076c5bf3f6399934e7d94ce6ba6e6b205e4ee316136d2d387a370",
+    "k6.log": "88434adfdf486d770cd25b3b62fc8e3dfa093070993c9e9eebdea4299b7b37c7"
+  },
+  "result": {
+    "passed": false,
+    "failures": [
+      "k6 exited 99; inspect k6-summary.json and k6.log",
+      "invalid HTTP reply or observation",
+      "reference requires every valid submission accepted"
+    ],
+    "mode": "reference",
+    "handler_seconds": 0.25,
+    "expected_arrivals": {
+      "warm": 300,
+      "burst": 3000,
+      "recover": 1500
+    },
+    "responses": {
+      "warm": {
+        "202": 300
+      },
+      "burst": {
+        "202": 2996,
+        "503": 4
+      },
+      "recover": {
+        "202": 1500
+      }
+    },
+    "accepted_ids": 4796,
+    "final_states": {
+      "succeeded": 4796
+    },
+    "successful_finishes_during_rejection": null,
+    "preburst_ready_max": 1,
+    "peak_ready": 967,
+    "recovered_after_burst_seconds": 32.214,
+    "first_target_slots_elapsed_s": 65.260591639,
+    "first_target_slots_unix_ms": 1796278138055,
+    "submit_p95_ms": 34.37178194999998,
+    "response_wait_p95_ms": 33.634773599999974,
+    "max_observed_rolling_queue_wait_p95_s": 26.3228448,
+    "max_observed_60s_completion_rate_per_s": 35.583333333333336,
+    "aggregate_pool_wait_s": {
+      "submissions": 0.974,
+      "inspection": 0.0
+    },
+    "metrics_samples": 84,
+    "depth_samples": 417
+  }
+}

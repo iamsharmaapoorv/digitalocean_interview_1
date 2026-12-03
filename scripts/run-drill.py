@@ -212,7 +212,13 @@ def main():
     if not (where / "k6-summary.json").is_file() or not (where / "events.ndjson").is_file():
         sys.exit(f"k6 produced incomplete evidence; see {where}/k6.log")
     events = load_events(where / "events.ndjson")
-    ids = {e["id"] for e in events if e["kind"] == "submit" and e["valid"] and e["status"] == 202}
+    ids = set()
+    for event in events:
+        if event["kind"] == "submit" and event["status"] == 202:
+            try:  # Even a malformed status_url must not exempt a parseable acknowledged ID.
+                ids.add(str(uuid.UUID(str(event.get("id")))))
+            except ValueError:
+                pass  # The invalid response and missing ID explicitly fail assess().
     jobs = reconcile(base, env["API_TOKEN"], ids, where / "jobs.csv", time.monotonic() + args.reconcile_seconds)
     report = assess(args, events, jobs, json.loads((where / "k6-summary.json").read_text()), code)
     text = json.dumps(report, indent=2)

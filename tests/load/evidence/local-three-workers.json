@@ -1,0 +1,59 @@
+{
+  "run": "three",
+  "image_id": "sha256:31a590c66c1445d0202df7d8316e82a0c315b949850103f62769951d76e60450",
+  "scope": "local Docker; not App Platform",
+  "observed_from_unix_ms": 1796279873287,
+  "observed_through_unix_ms": 1796280292561,
+  "seconds_observed_with_ready_at_least_ten": 79.665,
+  "finishes_in_those_intervals": 3045,
+  "observed_backlogged_finishes_per_s": 38.223,
+  "sha256": {
+    "result.json": "2c9d5f7f67c256644dfca22d2d5e07cf7690065dd2f29a3c602e821edf5afcb5",
+    "events.ndjson": "f3f828dcbb1d1bdad73260a34658b56e5af948f80401e5a32c317aa0f8dbda03",
+    "jobs.csv": "6748461f748360949f61a32ee14e33859a6eb970584bfc764760c20b378c703b",
+    "k6-summary.json": "958486669877019a8a2220ee39360bc171622dc386be8aca5fa0aec4fcd02129",
+    "k6.log": "49627dbeebf363cd73ef013e8a0d27cbdaf50e90b76dd8ce7c6b3540e1f37c37"
+  },
+  "result": {
+    "passed": true,
+    "failures": [],
+    "mode": "reference",
+    "handler_seconds": 0.25,
+    "expected_arrivals": {
+      "warm": 300,
+      "burst": 3000,
+      "recover": 1500
+    },
+    "responses": {
+      "warm": {
+        "202": 300
+      },
+      "burst": {
+        "202": 3000
+      },
+      "recover": {
+        "202": 1500
+      }
+    },
+    "accepted_ids": 4800,
+    "final_states": {
+      "succeeded": 4800
+    },
+    "successful_finishes_during_rejection": null,
+    "preburst_ready_max": 1,
+    "peak_ready": 701,
+    "recovered_after_burst_seconds": 21.988,
+    "first_target_slots_elapsed_s": 60.309219637000005,
+    "first_target_slots_unix_ms": 1796279933589,
+    "submit_p95_ms": 8.712352899999997,
+    "response_wait_p95_ms": 8.497950349999998,
+    "max_observed_rolling_queue_wait_p95_s": 17.836802849999998,
+    "max_observed_60s_completion_rate_per_s": 38.31666666666667,
+    "aggregate_pool_wait_s": {
+      "submissions": 0.138,
+      "inspection": 0.0
+    },
+    "metrics_samples": 84,
+    "depth_samples": 417
+  }
+}

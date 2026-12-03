@@ -1,0 +1,61 @@
+{
+  "run": "one",
+  "image_id": "sha256:31a590c66c1445d0202df7d8316e82a0c315b949850103f62769951d76e60450",
+  "scope": "local Docker; not App Platform",
+  "observed_from_unix_ms": 1796279431375,
+  "observed_through_unix_ms": 1796279851045,
+  "seconds_observed_with_ready_at_least_ten": 359.354,
+  "finishes_in_those_intervals": 4380,
+  "observed_backlogged_finishes_per_s": 12.189,
+  "sha256": {
+    "result.json": "1da6bc58de28fdcbd84294b27f3fa82e3b839101f7af5e72ded258cbaec43340",
+    "events.ndjson": "04cdd924e2ed996be6a923f116923ae7faf40b9e92661041f40cc73face80a8f",
+    "jobs.csv": "ffb0a358bb50348453b381d0592760384025553c935e56f743dc480f2e09ac64",
+    "k6-summary.json": "cd0e9b690d556f95445d67f4dda816ad2f596f58ce5e817467117b348bfa3d7b",
+    "k6.log": "4d029615a049e83c991f4a464e9aeb2c249623d528904561b3282ca4edf4fde7"
+  },
+  "result": {
+    "passed": false,
+    "failures": [
+      "backlog did not return to baseline during the 300s recovery"
+    ],
+    "mode": "reference",
+    "handler_seconds": 0.25,
+    "expected_arrivals": {
+      "warm": 300,
+      "burst": 3000,
+      "recover": 1500
+    },
+    "responses": {
+      "warm": {
+        "202": 300
+      },
+      "burst": {
+        "202": 3000
+      },
+      "recover": {
+        "202": 1500
+      }
+    },
+    "accepted_ids": 4800,
+    "final_states": {
+      "succeeded": 4800
+    },
+    "successful_finishes_during_rejection": null,
+    "preburst_ready_max": 2,
+    "peak_ready": 2248,
+    "recovered_after_burst_seconds": null,
+    "first_target_slots_elapsed_s": 60.326280206,
+    "first_target_slots_unix_ms": 1796279491691,
+    "submit_p95_ms": 9.439766199999998,
+    "response_wait_p95_ms": 9.102649249999995,
+    "max_observed_rolling_queue_wait_p95_s": 178.6556856,
+    "max_observed_60s_completion_rate_per_s": 12.466666666666667,
+    "aggregate_pool_wait_s": {
+      "submissions": 0.009,
+      "inspection": 0.0
+    },
+    "metrics_samples": 84,
+    "depth_samples": 417
+  }
+}
