@@ -50,6 +50,22 @@ def test_swagger_examples_are_submittable_verbatim(db):
                     assert api.delete(f"/schedules/{result.json()['id']}", headers=CALLER).status_code == 204
 
 
+def test_stale_schedule_placeholder_offers_a_complete_working_replacement(db):
+    with TestClient(create_app()) as api:
+        docs = api.get("/docs")
+        assert docs.headers["cache-control"] == "no-store"
+        assert "/openapi.json?examples=2" in docs.text
+        bad = api.post("/schedules", headers=CALLER, json={"cron": "string", "job": {"handler": "string"}})
+        assert bad.status_code == 422
+        assert {tuple(e["loc"]) for e in bad.json()["detail"]} == {("body", "cron"), ("body", "job", "handler")}
+        example = bad.json()["example"]
+        schema = api.get("/openapi.json").json()["components"]["schemas"]["ScheduleSpec"]
+        assert schema["example"] == example == schema["examples"][0]
+        saved = api.post("/schedules", headers=CALLER, json=example)
+        assert saved.status_code == 201
+        assert api.delete(f"/schedules/{saved.json()['id']}", headers=CALLER).status_code == 204
+
+
 def test_submission_survives_api_restart_then_separate_worker_runs(db):
     with TestClient(create_app()) as api:
         body = {"handler": "echo", "payload": {"message": "durable"}}

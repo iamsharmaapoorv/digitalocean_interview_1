@@ -13,6 +13,7 @@ from uuid import UUID
 import psycopg
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import dict_row
@@ -20,7 +21,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from . import scheduler, store
 from .admission import Admission, Overload
-from .contracts import JOB_EXAMPLES, SCHEDULE_EXAMPLES, JobSpec, ScheduleSpec
+from .contracts import ECHO_DEMO, JOB_EXAMPLES, SCHEDULE_DEMO, SCHEDULE_EXAMPLES, JobSpec, ScheduleSpec
 from .metrics import exposition
 
 log = logging.getLogger(__name__)
@@ -112,8 +113,16 @@ def create_app():
             st.writes.close()
             st.reads.close()
 
-    app = FastAPI(title="Durable Job API", version="1", lifespan=lifespan)
+    app = FastAPI(title="Durable Job API", version="1", lifespan=lifespan, docs_url=None)
     app.add_middleware(BoundedBody)
+
+    @app.get("/docs", include_in_schema=False)
+    def docs():
+        # A previously opened docs tab may still have the old schema and editable payload.
+        # Reloading gets a fresh page and a distinct schema URL for this example revision.
+        page = get_swagger_ui_html(title="Durable Job API - Swagger UI", openapi_url="/openapi.json?examples=2")
+        page.headers["Cache-Control"] = "no-store"
+        return page
 
     caller_auth = HTTPBearer(scheme_name="CallerToken", auto_error=False,
                              description="Jobs and schedules. Paste the caller token only, without 'Bearer '.")
@@ -141,8 +150,12 @@ def create_app():
         return JSONResponse({"detail": str(exc)}, 409)
 
     @app.exception_handler(RequestValidationError)
-    async def validation(_, exc):
-        return JSONResponse({"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, 422)
+    async def validation(request: Request, exc):
+        body = {"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}
+        example = {"/jobs": ECHO_DEMO, "/schedules": SCHEDULE_DEMO}.get(request.url.path)
+        if example and any(e["loc"][:1] == ("body",) for e in exc.errors()):
+            body["example"] = example
+        return JSONResponse(body, 422)
 
     @app.exception_handler(Overload)
     async def rejected(_, exc):
