@@ -2,7 +2,7 @@
 
 A FastAPI service and independent workers share a PostgreSQL queue. `POST /jobs` returns `202 Accepted` **after the insert commits**. No handler runs in the request process, and no separate broker publish can get lost between two writes. [Requirements](GOAL.md) · [Deployment and restore](docs/deployment.md) · [Spike drill](docs/spike-runbook.md)
 
-Presenting this project? Start with the [12-minute interview walkthrough, demo commands and Q&A](docs/interview-walkthrough.md).
+**Presenting?** Open the [architecture picture](docs/ARCHITECTURE.md), then follow the [five-minute live walkthrough](docs/WALKTHROUGH.md). The [longer interview notes and Q&A](docs/interview-walkthrough.md) are optional.
 
 ## Run locally
 

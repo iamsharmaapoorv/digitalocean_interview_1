@@ -1,4 +1,4 @@
-"""Presenter-paced, non-destructive demo. Creates three small jobs; changes no infrastructure."""
+"""Presenter-paced demo: three small jobs and a schedule that is immediately disabled."""
 import argparse
 import json
 import os
@@ -41,10 +41,9 @@ def main():
         except HTTPError as exc:
             res = exc
         with res:
-            data = json.load(res)
             if res.status != status:
-                raise SystemExit(f"{method} {path}: expected {status}, got {res.status}: {data.get('detail')}")
-        return data
+                raise SystemExit(f"{method} {path}: expected {status}, got {res.status}")
+            return None if res.status == 204 else json.load(res)
 
     def terminal(path, expected):
         deadline = time.monotonic() + 40
@@ -85,6 +84,18 @@ def main():
         raise SystemExit(f"unexpected attempt history: {outcomes}")
     print("Attempt outcomes:", outcomes)
     print("This intentional dead letter may trigger the demo environment's alert.")
+
+    step("4. Schedule a job every five minutes; then stop the schedule.")
+    spec = call("GET", "/openapi.json", 200)
+    examples = spec["paths"]["/schedules"]["post"]["requestBody"]["content"]["application/json"]["examples"]
+    body = next(iter(examples.values()))["value"]
+    schedule = call("POST", "/schedules", 201, body=body)
+    schedule_id = uuid.UUID(schedule["id"])
+    try:
+        print("201: schedule saved; next_run_at:", schedule["next_run_at"])
+    finally:
+        call("DELETE", f"/schedules/{schedule_id}", 204)
+        print("204: demo schedule disabled.")
 
 
 if __name__ == "__main__":

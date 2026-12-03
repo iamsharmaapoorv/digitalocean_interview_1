@@ -1,5 +1,7 @@
 # Present the durable queue in 12 minutes
 
+For the short version, start with the [architecture picture](ARCHITECTURE.md) and the [five-minute live demo](WALKTHROUGH.md). The notes below are for deeper questions.
+
 **Opening line:** “I’ll show what a `202` promises, what happens when the same work is delivered twice, and how I know whether to add workers or stop accepting work.”
 
 ## Before the interview
