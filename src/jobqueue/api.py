@@ -14,6 +14,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
@@ -112,19 +113,25 @@ def create_app():
     app = FastAPI(title="Durable Job API", version="1", lifespan=lifespan)
     app.add_middleware(BoundedBody)
 
-    def bearer(authorization: Optional[str] = Header(None)):
-        if not authorization or not authorization.startswith("Bearer "):
-            raise HTTPException(401, "bearer token required", headers={"WWW-Authenticate": "Bearer"})
-        return authorization[7:].encode()
+    caller_auth = HTTPBearer(scheme_name="CallerToken", auto_error=False,
+                             description="Jobs and schedules. Paste the caller token only, without 'Bearer '.")
+    operator_auth = HTTPBearer(scheme_name="OperatorToken", auto_error=False,
+                               description="Queue depth, dead letters and metrics. Paste the operator token only.")
 
-    def caller(request: Request, token: bytes = Depends(bearer)):
+    def bearer(credentials: Optional[HTTPAuthorizationCredentials]):
+        if credentials is None:
+            raise HTTPException(401, "bearer token required", headers={"WWW-Authenticate": "Bearer"})
+        return credentials.credentials.encode()
+
+    def caller(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(caller_auth)):
+        token = bearer(credentials)
         for owner, secret in request.app.state.callers.items():
             if hmac.compare_digest(token, secret.encode()):
                 return owner
         raise HTTPException(403, "invalid caller token")
 
-    def admin(request: Request, token: bytes = Depends(bearer)):
-        if not hmac.compare_digest(token, request.app.state.admin.encode()):
+    def admin(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(operator_auth)):
+        if not hmac.compare_digest(bearer(credentials), request.app.state.admin.encode()):
             raise HTTPException(403, "operator token required")
 
     @app.exception_handler(store.Conflict)

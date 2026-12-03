@@ -23,6 +23,8 @@ docker compose --env-file /dev/null down   # keep the PostgreSQL data volume
 
 Replace `<job-id>` with the UUID. The interactive HTTP contract is at `/docs`. For host-based development: install `requirements-dev.txt` in a virtual environment, set `PYTHONPATH=src`, `DATABASE_URL`, `API_TOKEN`, and a distinct `ADMIN_TOKEN`. Run `python -m jobqueue.migrate` once, then `uvicorn jobqueue.api:app` and `python -m jobqueue.worker` as **separate processes**. Use TLS and secret injection for any nonlocal deployment.
 
+In Swagger (`/docs`), click **Authorize**. Paste the raw API token into **CallerToken** for jobs and schedules, or the admin token into **OperatorToken** for queue depth, dead letters, and metrics. Do not include `Bearer `; Swagger adds it. The two credentials can be entered separately in the same session. Use **Logout** in that dialog when finished. Do not put credentials in the URL or share screenshots of request headers.
+
 ## Lifecycle
 
 ```mermaid

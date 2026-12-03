@@ -1,6 +1,7 @@
 """Verify auth, commit/execute/status and monitoring against a running API."""
 import json
 import os
+import ssl
 import time
 import uuid
 from urllib import error, request
@@ -33,8 +34,31 @@ def call(path, token=None, data=None, key=None):
 
 def main():
     client, admin = os.environ["API_TOKEN"], os.environ["ADMIN_TOKEN"]
+    # App Platform may mark a rollout ACTIVE before the new public ingress is reachable.
+    # Retry only unauthenticated readiness checks, never auth failures or job submissions.
+    deadline = time.monotonic() + 90
+    while True:
+        try:
+            code, _ = call("/health/ready")
+            if code == 200:
+                break
+            if code not in (502, 503, 504):
+                raise SystemExit(f"unexpected readiness status: {code}")
+        except error.URLError as exc:
+            if isinstance(exc.reason, ssl.SSLError):
+                raise
+        except (TimeoutError, ConnectionError):
+            pass
+        if time.monotonic() >= deadline:
+            raise SystemExit("public ingress did not become ready within 90 seconds")
+        time.sleep(2)
     for path in ("/health/live", "/health/ready"):
         assert call(path)[0] == 200, path
+    code, raw = call("/openapi.json")
+    assert code == 200
+    schema = json.loads(raw)
+    assert schema["paths"]["/jobs"]["post"]["security"] == [{"CallerToken": []}]
+    assert schema["paths"]["/queue/depth"]["get"]["security"] == [{"OperatorToken": []}]
     for path in ("/metrics", "/queue/depth"):
         assert call(path)[0] in (401, 403), "missing admin auth: " + path
         assert call(path, client)[0] in (401, 403), "client has admin access: " + path

@@ -11,6 +11,21 @@ CALLER = {"Authorization": "Bearer test-caller"}
 ADMIN = {"Authorization": "Bearer test-operator"}
 
 
+def test_swagger_authorization_matches_each_route():
+    schema = create_app().openapi()
+    schemes = schema["components"]["securitySchemes"]
+    assert set(schemes) == {"CallerToken", "OperatorToken"}
+    assert all(s["type"] == "http" and s["scheme"] == "bearer" for s in schemes.values())
+    for path, methods in schema["paths"].items():
+        for operation in methods.values():
+            if path.startswith("/health/"):
+                assert not operation.get("security")
+            else:
+                role = "OperatorToken" if path.startswith(("/queue/", "/metrics")) else "CallerToken"
+                assert operation["security"] == [{role: []}]
+            assert all(p["name"].lower() != "authorization" for p in operation.get("parameters", []))
+
+
 def test_submission_survives_api_restart_then_separate_worker_runs(db):
     with TestClient(create_app()) as api:
         body = {"handler": "echo", "payload": {"message": "durable"}}
@@ -52,6 +67,9 @@ def test_controls_and_authentication(db, monkeypatch):
         assert api.get("/health/ready").is_success
         assert api.get("/queue/depth").status_code == 401
         assert api.get("/queue/depth", headers=CALLER).status_code == 403
+        assert api.post("/jobs", json={"handler": "echo"}, headers=ADMIN).status_code == 403
+        basic = api.get("/queue/depth", headers={"Authorization": "Basic wrong-scheme"})
+        assert basic.status_code == 401 and basic.headers["WWW-Authenticate"] == "Bearer"
         body = {"handler": "echo", "run_at": "2099-01-01T10:00:00Z"}
         location = api.post("/jobs", json=body, headers=CALLER).json()["status_url"]
         assert api.get("/queue/depth", headers=ADMIN).json()["delayed"] == 1
