@@ -1,7 +1,6 @@
 # Rendered by scripts/deploy.py after CI tests the exact image. Not a source build.
 name: durable-job-api
 region: __REGION__
-disable_edge_cache: true
 databases:
   - name: jobsdb
     engine: PG
