@@ -1,0 +1,75 @@
+# Rendered by scripts/deploy.py after CI tests the exact image. Not a source build.
+name: durable-job-api
+region: __REGION__
+disable_edge_cache: true
+databases:
+  - name: jobsdb
+    engine: PG
+    version: "16"
+    production: true
+    cluster_name: __DB_CLUSTER__
+    db_name: __DB_NAME__
+    db_user: __DB_USER__
+envs:
+  - {key: DATABASE_URL, value: "${jobsdb.DATABASE_URL}", scope: RUN_TIME}
+ingress:
+  rules:
+    - component: {name: api}
+      match: {path: {prefix: /}}
+services:
+  - name: api
+    envs:
+      - {key: API_TOKEN, value: __API_TOKEN__, type: SECRET, scope: RUN_TIME}
+      - {key: ADMIN_TOKEN, value: __ADMIN_TOKEN__, type: SECRET, scope: RUN_TIME}
+      - {key: ADMISSION_HIGH, value: "__ADMISSION_HIGH__", scope: RUN_TIME}
+      - {key: ADMISSION_LOW, value: "__ADMISSION_LOW__", scope: RUN_TIME}
+      - {key: API_WRITE_POOL, value: "4", scope: RUN_TIME}
+      - {key: API_READ_POOL, value: "2", scope: RUN_TIME}
+      - {key: INTAKE_CONCURRENCY, value: "24", scope: RUN_TIME}
+      - {key: HTTP_WRITE_SLOTS, value: "32", scope: RUN_TIME}
+    image: &image
+      registry_type: DOCR
+      registry: __REGISTRY__
+      repository: __REPOSITORY__
+      digest: __DIGEST__
+      # No source branch, tag or deploy_on_push subscription.
+    run_command: uvicorn jobqueue.api:app --host 0.0.0.0 --port 8080
+    http_port: 8080
+    instance_size_slug: __API_SIZE__
+    instance_count: 1
+    health_check:
+      http_path: /health/ready
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 3
+      failure_threshold: 6
+    liveness_health_check:
+      http_path: /health/live
+      period_seconds: 15
+      timeout_seconds: 3
+      failure_threshold: 4
+workers:
+  - name: worker
+    image: *image
+    run_command: python -m jobqueue.worker
+    instance_size_slug: __WORKER_SIZE__
+    instance_count: __WORKER_COUNT__
+    envs:
+      - {key: WORKER_SLOTS, value: "__WORKER_SLOTS__", scope: RUN_TIME}
+      - {key: HEALTH_PORT, value: "8081", scope: RUN_TIME}
+      - {key: WORKER_DB_POOL, value: "2", scope: RUN_TIME}
+    liveness_health_check:
+      http_path: /health/live
+      port: 8081
+      period_seconds: 15
+      timeout_seconds: 3
+      failure_threshold: 4
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY
+    image: *image
+    run_command: python -m jobqueue.migrate
+    instance_count: 1
+    instance_size_slug: __API_SIZE__
+alerts:
+  - rule: DEPLOYMENT_FAILED

@@ -1,0 +1,67 @@
+# Local-only fixtures. Run with --env-file /dev/null; never reuse these values in cloud.
+x-runtime: &runtime
+  image: ${QUEUE_IMAGE:-durable-job-api:local}
+  build: .
+  init: true
+  environment: &env
+    DATABASE_URL: postgresql://queue:local-db-only@db:5432/queue
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: queue
+      POSTGRES_USER: queue
+      POSTGRES_PASSWORD: local-db-only
+    volumes: [queue-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U queue -d queue"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  migrate:
+    <<: *runtime
+    command: ["python", "-m", "jobqueue.migrate"]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+  api:
+    <<: *runtime
+    restart: unless-stopped
+    environment:
+      <<: *env
+      API_TOKEN: local-api-only
+      ADMIN_TOKEN: local-admin-only
+      ADMISSION_HIGH: ${ADMISSION_HIGH:-6000}
+      ADMISSION_LOW: ${ADMISSION_LOW:-4000}
+      INTAKE_CONCURRENCY: ${INTAKE_CONCURRENCY:-24}
+      HTTP_WRITE_SLOTS: ${HTTP_WRITE_SLOTS:-32}
+    ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  worker:
+    <<: *runtime
+    command: ["python", "-m", "jobqueue.worker"]
+    environment:
+      <<: *env
+      WORKER_SLOTS: ${WORKER_SLOTS:-4}
+      LEASE_SECONDS: ${LEASE_SECONDS:-30}
+      HEALTH_PORT: "8081"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+volumes:
+  queue-data:

@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from croniter import croniter
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .handlers import HANDLER_NAMES
+
+
+class JobSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    handler: str = Field(max_length=64)
+    payload: dict[str, Any] = Field(default_factory=dict)
+    priority: int = Field(default=0, ge=0, le=9)
+    max_retries: int = Field(default=3, ge=0, le=12)
+    timeout_seconds: float = Field(default=30, gt=0, le=900)
+    backoff_base: float = Field(default=1, ge=0, le=3600)
+    backoff_cap: float = Field(default=60, ge=0, le=86400)
+    run_at: Optional[AwareDatetime] = None
+
+    @field_validator("handler")
+    @classmethod
+    def known_handler(cls, value):
+        if value not in HANDLER_NAMES:
+            raise ValueError("unknown handler")
+        return value
+
+    @field_validator("payload")
+    @classmethod
+    def bounded_payload(cls, value):
+        if len(json.dumps(value, separators=(",", ":"), allow_nan=False).encode()) > 32768:
+            raise ValueError("payload exceeds 32 KiB")
+        return value
+
+    @field_validator("run_at")
+    @classmethod
+    def normalize_time(cls, value):
+        return value.astimezone(timezone.utc) if value else value
+
+    @model_validator(mode="after")
+    def valid_backoff(self):
+        if self.backoff_cap < self.backoff_base:
+            raise ValueError("backoff_cap must be >= backoff_base")
+        return self
+
+
+class ScheduleSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cron: str = Field(max_length=100)
+    job: JobSpec
+
+    @field_validator("cron")
+    @classmethod
+    def five_field_utc(cls, value):
+        if len(value.split()) != 5 or not croniter.is_valid(value):
+            raise ValueError("expected a five-field UTC cron expression")
+        try:
+            croniter(value, datetime.now(timezone.utc)).get_next(datetime)
+        except (ValueError, OverflowError) as exc:
+            raise ValueError("no reachable next cron occurrence") from exc
+        return value
+
+    @model_validator(mode="after")
+    def schedule_owns_time(self):
+        if self.job.run_at is not None:
+            raise ValueError("the cron schedule defines run_at")
+        return self

@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+rule_files: ["../.do/alerts.prom.yml"]
+scrape_configs:
+  - job_name: jobqueue
+    scheme: https
+    authorization:
+      credentials_file: /run/secrets/queue_admin_token
+    static_configs:
+      - targets: ["your-app.example.com"]
+        labels: {cluster: interview}
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]

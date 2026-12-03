@@ -1,0 +1,29 @@
+# Load in a Prometheus-compatible ruler scraping the API WITH its admin bearer credential.
+# These are DB-wide gauges, duplicated across API replicas. Group by environment/cluster.
+groups:
+  - name: durable-jobs
+    rules:
+      - alert: JobQueueNoWorkerProgress
+        expr: (max by (cluster) (jobqueue_oldest_ready_seconds) > 60) and on (cluster) (max by (cluster) (jobqueue_completion_rate) == 0)
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "Ready jobs are overdue; no successful finishes in the trailing minute."}
+      - alert: JobQueueDeadLetters
+        expr: max by (cluster) (jobqueue_dead_letter_rate) > 0
+        labels: {severity: page}
+        annotations: {summary: "New dead letters: inspect failed attempts and downstream health."}
+      - alert: JobQueueRecoveryAtRisk
+        expr: (max by (cluster) (jobqueue_projected_drain_seconds) > 300) and on (cluster) (max by (cluster) (jobqueue_oldest_ready_seconds) > 15)
+        for: 15s
+        labels: {severity: warning}
+        annotations: {summary: "At the trailing net drain rate, backlog ETA exceeds five minutes."}
+      - alert: JobQueueWorkersMissing
+        expr: max by (cluster) (jobqueue_worker_slots) == 0
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "No recent healthy worker heartbeats."}
+      - alert: JobQueueScrapeFailed
+        expr: max by (cluster) (up{job="jobqueue"}) == 0
+        for: 1m
+        labels: {severity: page}
+        annotations: {summary: "Cannot scrape authenticated queue metrics; check API, credential and PostgreSQL."}

@@ -1,0 +1,124 @@
+name: Test and release
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: queue, POSTGRES_PASSWORD: ci-only, POSTGRES_DB: queue}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U queue -d queue"
+          --health-interval 2s --health-timeout 2s --health-retries 30
+    env:
+      PYTHONPATH: src
+      DATABASE_URL: postgresql://queue:ci-only@127.0.0.1:5432/queue
+      TEST_DATABASE_URL: postgresql://queue:ci-only@127.0.0.1:5432/queue
+      API_TOKEN: ci-api-token-only
+      ADMIN_TOKEN: ci-admin-token-only
+      QUEUE_IMAGE: jobqueue-test:${{ github.sha }}
+      COMPOSE_PROJECT_NAME: queueci
+    outputs:
+      image_id: ${{ steps.build.outputs.image_id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: {ref: "${{ github.sha }}", persist-credentials: false}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: {python-version: "3.12"}
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt 'PyYAML==6.0.2'
+      - run: python scripts/check-release-template.py
+      - run: python -m jobqueue.migrate && python -m pytest -ra
+      - id: build
+        run: |
+          docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$QUEUE_IMAGE" .
+          echo "image_id=$(docker image inspect -f '{{.Id}}' "$QUEUE_IMAGE")" >> "$GITHUB_OUTPUT"
+      - name: Smoke-test the release image (fresh PostgreSQL, pre-deploy migration, independent worker)
+        run: |
+          docker compose --env-file /dev/null up -d --no-build --wait --wait-timeout 90 api worker
+          API_TOKEN=local-api-only ADMIN_TOKEN=local-admin-only python scripts/smoke.py
+      - if: failure()
+        run: docker compose --env-file /dev/null logs --tail 80
+      - if: always()
+        run: docker compose --env-file /dev/null down -v
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+        run: docker save "$QUEUE_IMAGE" | gzip -1 > "$RUNNER_TEMP/tested-image.tgz"
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tested-image-${{ github.sha }}
+          path: ${{ runner.temp }}/tested-image.tgz
+          retention-days: 2
+          if-no-files-found: error
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency: {group: production-release, cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: "${{ github.sha }}", persist-credentials: false}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with: {name: "tested-image-${{ github.sha }}", path: "${{ runner.temp }}"}
+      - name: Verify tested artifact and that main has not advanced during approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ID: ${{ needs.test.outputs.image_id }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          docker load -i "$RUNNER_TEMP/tested-image.tgz"
+          image="jobqueue-test:$GITHUB_SHA"
+          test "$(docker image inspect -f '{{.Id}}' "$image")" = "$EXPECTED_ID"
+          test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with: {python-version: "3.12"}
+      - run: python -m pip install 'PyYAML==6.0.2'
+      - name: Publish tested image and roll out by digest
+        env:
+          DO_TOKEN: ${{ secrets.DO_TOKEN }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          APP_ID: ${{ vars.APP_ID }}
+          ALLOW_CREATE: ${{ vars.ALLOW_CREATE }}
+          REGION: ${{ vars.REGION }}
+          REGISTRY: ${{ vars.REGISTRY }}
+          REPOSITORY: jobqueue
+          DB_CLUSTER: ${{ vars.DB_CLUSTER }}
+          DB_NAME: ${{ vars.DB_NAME }}
+          DB_USER: ${{ vars.DB_USER }}
+          WORKER_COUNT: "1"
+          WORKER_SLOTS: ${{ vars.WORKER_SLOTS || '4' }}
+          API_SIZE: ${{ vars.API_SIZE }}
+          WORKER_SIZE: ${{ vars.WORKER_SIZE }}
+          ADMISSION_HIGH: ${{ vars.ADMISSION_HIGH || '6000' }}
+          ADMISSION_LOW: ${{ vars.ADMISSION_LOW || '4000' }}
+        run: |
+          set -euo pipefail
+          : "${DO_TOKEN:?}" "${REGISTRY:?}"
+          args=()
+          if [[ -z "$APP_ID" ]]; then
+            [[ "$ALLOW_CREATE" == true ]] || { echo "Missing approved app/bootstrap"; exit 1; }
+            args+=(--allow-create)
+          fi
+          export DOCKER_CONFIG
+          DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          # Short-lived, write-enabled DOCR Docker credentials; never echo or persist them.
+          curl --silent --show-error --fail \
+            -H "Authorization: Bearer $DO_TOKEN" \
+            "https://api.digitalocean.com/v2/registries/$REGISTRY/docker-credentials?read_write=true&expiry_seconds=1800" \
+            > "$DOCKER_CONFIG/config.json"
+          repo="registry.digitalocean.com/$REGISTRY/$REPOSITORY"
+          docker tag "jobqueue-test:$GITHUB_SHA" "$repo:$GITHUB_SHA"
+          docker push "$repo:$GITHUB_SHA"
+          ref="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$repo:$GITHUB_SHA" |
+            awk -v r="$repo@" 'index($0,r)==1 {print substr($0,length(r)+1)}')"
+          [[ "$ref" =~ ^sha256:[0-9a-f]{64}$ ]]
+          python scripts/deploy.py release "$ref" "${args[@]}"

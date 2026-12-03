@@ -1,0 +1,11 @@
+# Whitelist the runtime inputs. No dotenv files, VCS metadata, evidence or test secrets.
+**
+!Dockerfile
+!requirements.txt
+!src/
+!src/**
+!migrations/
+!migrations/**
+**/__pycache__/
+**/*.py[cod]
+**/.env*
