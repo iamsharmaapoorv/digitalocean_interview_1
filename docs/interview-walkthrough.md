@@ -14,6 +14,8 @@ python3 scripts/interview-demo.py --pause
 
 Use injected secrets and HTTPS for a deployed demo; **never display the parent `.env`**. Open the [lifecycle diagram](../README.md#lifecycle), [store](../src/jobqueue/store.py), [crash test](../tests/test_worker_process.py), and the [spike runbook](spike-runbook.md) in advance. Run the seven-minute load test **before** the presentation. Keep its `result.json` handy, including failed thresholds. If the cloud is unavailable, the same image and the same PostgreSQL semantics work locally; introduce that as a local run.
 
+**Fastest live opener:** In `/docs`, authorize **CallerToken**, then open `POST /jobs` → **Try it out** → **Execute**. Leave the optional idempotency key blank. The prefilled “Echo a message” body needs no edits. Copy the `id` from the `202` into `GET /jobs/{job_id}`; once `state` is `succeeded`, `result.message` reads “Hello from DigitalOcean”. `POST /schedules` also has a ready-to-run example: it returns `201` with the next UTC run. Use the returned schedule ID in `DELETE /schedules/{schedule_id}` to stop future runs after the demo.
+
 For the scaling comparison, open the [one-worker report](../tests/load/evidence/local-one-worker.json) before the [three-worker report](../tests/load/evidence/local-three-workers.json). Both accepted all 4,800 jobs; only three workers met the recovery deadline (22 seconds). These trials ran sequentially on local Docker, not DigitalOcean. For the failure scenarios, use the [crash and restore rehearsal notes](local-evidence.md#failure-rehearsal).
 
 ## What to say and show

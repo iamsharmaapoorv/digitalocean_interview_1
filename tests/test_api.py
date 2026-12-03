@@ -6,6 +6,7 @@ import time
 from fastapi.testclient import TestClient
 
 from jobqueue.api import create_app
+from jobqueue.handlers import HANDLER_NAMES
 
 CALLER = {"Authorization": "Bearer test-caller"}
 ADMIN = {"Authorization": "Bearer test-operator"}
@@ -24,6 +25,29 @@ def test_swagger_authorization_matches_each_route():
                 role = "OperatorToken" if path.startswith(("/queue/", "/metrics")) else "CallerToken"
                 assert operation["security"] == [{role: []}]
             assert all(p["name"].lower() != "authorization" for p in operation.get("parameters", []))
+
+
+def test_swagger_examples_are_submittable_verbatim(db):
+    with TestClient(create_app()) as api:
+        schema = api.get("/openapi.json").json()
+        handler = schema["components"]["schemas"]["JobSpec"]["properties"]["handler"]
+        assert set(handler["enum"]) == HANDLER_NAMES
+        bodies = {path: operation["requestBody"]["content"]["application/json"]["examples"]
+                  for path, methods in schema["paths"].items() for operation in methods.values()
+                  if "requestBody" in operation}
+        assert set(bodies) == {"/jobs", "/schedules"}
+        first = next(iter(bodies["/jobs"].values()))["value"]
+        assert first["handler"] == "echo" and first["payload"]["message"] and "run_at" not in first
+        for path, examples in bodies.items():
+            assert examples
+            for example in examples.values():
+                result = api.post(path, headers=CALLER, json=example["value"])
+                if path == "/jobs":
+                    assert result.status_code == 202, result.text
+                    assert api.get(result.json()["status_url"], headers=CALLER).json()["state"] == "queued"
+                else:
+                    assert result.status_code == 201, result.text
+                    assert api.delete(f"/schedules/{result.json()['id']}", headers=CALLER).status_code == 204
 
 
 def test_submission_survives_api_restart_then_separate_worker_runs(db):

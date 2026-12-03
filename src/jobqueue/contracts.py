@@ -10,9 +10,22 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from .handlers import HANDLER_NAMES
 
 
+JOB_EXAMPLES = {
+    "echo": {"summary": "Echo a message (start here)",
+             "value": {"handler": "echo", "payload": {"message": "Hello from DigitalOcean"}}},
+    "sleep": {"summary": "Run a short background job",
+              "value": {"handler": "sleep", "payload": {"seconds": 0.25}}},
+}
+SCHEDULE_EXAMPLES = {
+    "everyFiveMinutes": {"summary": "Echo a message every five minutes (UTC)",
+                         "value": {"cron": "*/5 * * * *",
+                                   "job": {"handler": "echo", "payload": {"source": "cron"}}}},
+}
+
+
 class JobSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    handler: str = Field(max_length=64)
+    handler: str = Field(max_length=64, json_schema_extra={"enum": sorted(HANDLER_NAMES)})
     payload: dict[str, Any] = Field(default_factory=dict)
     priority: int = Field(default=0, ge=0, le=9)
     max_retries: int = Field(default=3, ge=0, le=12)
@@ -25,7 +38,7 @@ class JobSpec(BaseModel):
     @classmethod
     def known_handler(cls, value):
         if value not in HANDLER_NAMES:
-            raise ValueError("unknown handler")
+            raise ValueError("unknown handler; choose one of: " + ", ".join(sorted(HANDLER_NAMES)))
         return value
 
     @field_validator("payload")

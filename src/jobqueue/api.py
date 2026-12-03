@@ -7,11 +7,11 @@ import logging
 import os
 import threading
 from contextlib import asynccontextmanager
-from typing import Optional
+from typing import Annotated, Optional
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Path, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -20,10 +20,12 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from . import scheduler, store
 from .admission import Admission, Overload
-from .contracts import JobSpec, ScheduleSpec
+from .contracts import JOB_EXAMPLES, SCHEDULE_EXAMPLES, JobSpec, ScheduleSpec
 from .metrics import exposition
 
 log = logging.getLogger(__name__)
+JobId = Annotated[UUID, Path(description="Use the id returned by POST /jobs.")]
+ScheduleId = Annotated[UUID, Path(description="Use the id returned by POST /schedules.")]
 PUBLIC = ("id", "state", "handler", "priority", "attempt_count", "max_retries", "run_at",
           "created_at", "started_at", "finished_at", "last_error", "result", "schedule_id",
           "scheduled_for", "skipped_from")
@@ -163,8 +165,11 @@ def create_app():
         return {"status": "ready"}
 
     @app.post("/jobs", status_code=202)
-    def submit(request: Request, response: Response, spec: JobSpec, owner=Depends(caller),
-               key: Optional[str] = Header(None, alias="Idempotency-Key", min_length=1, max_length=128)):
+    def submit(request: Request, response: Response,
+               spec: Annotated[JobSpec, Body(openapi_examples=JOB_EXAMPLES)], owner=Depends(caller),
+               key: Optional[str] = Header(
+                   None, alias="Idempotency-Key", min_length=1, max_length=128,
+                   description="Optional. Leave blank for a new job. Reuse a key only to replay the same request.")):
         st = request.app.state
         with st.gate.admit(owner), st.writes.connection() as conn:
             row = store.submit(conn, owner, spec.model_dump(mode="json"), key)
@@ -173,7 +178,7 @@ def create_app():
         return {"id": row["id"], "status_url": url}
 
     @app.get("/jobs/{job_id}")
-    def status(request: Request, job_id: UUID, owner=Depends(caller)):
+    def status(request: Request, job_id: JobId, owner=Depends(caller)):
         with request.app.state.reads.connection() as conn:
             row = store.get(conn, owner, job_id)
         if not row:
@@ -181,7 +186,7 @@ def create_app():
         return {**{key: row.get(key) for key in PUBLIC}, "attempts": row["attempts"]}
 
     @app.post("/jobs/{job_id}/cancel")
-    def cancel(request: Request, job_id: UUID, owner=Depends(caller)):
+    def cancel(request: Request, job_id: JobId, owner=Depends(caller)):
         with request.app.state.reads.connection() as conn:
             row = store.cancel(conn, owner, job_id)
         if not row:
@@ -189,7 +194,8 @@ def create_app():
         return {"id": row["id"], "state": row["state"]}
 
     @app.post("/schedules", status_code=201)
-    def schedule(request: Request, spec: ScheduleSpec, owner=Depends(caller)):
+    def schedule(request: Request, spec: Annotated[ScheduleSpec, Body(openapi_examples=SCHEDULE_EXAMPLES)],
+                 owner=Depends(caller)):
         with request.app.state.gate.admit(owner), request.app.state.writes.connection() as conn:
             try:
                 row = scheduler.create(conn, owner, spec.cron, spec.job.model_dump(mode="json"))
@@ -198,7 +204,7 @@ def create_app():
         return {"id": row["id"], "cron": spec.cron, "next_run_at": row["next_run_at"]}
 
     @app.delete("/schedules/{schedule_id}", status_code=204)
-    def disable(request: Request, schedule_id: UUID, owner=Depends(caller)):
+    def disable(request: Request, schedule_id: ScheduleId, owner=Depends(caller)):
         with request.app.state.reads.connection() as conn:
             found = scheduler.disable(conn, owner, schedule_id)
         if not found:

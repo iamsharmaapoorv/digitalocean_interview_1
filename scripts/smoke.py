@@ -17,13 +17,13 @@ class NoRedirect(request.HTTPRedirectHandler):
 HTTP = request.build_opener(NoRedirect())
 
 
-def call(path, token=None, data=None, key=None):
+def call(path, token=None, data=None, key=None, *, method=None):
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = "Bearer " + token
     if key:
         headers["Idempotency-Key"] = key
-    req = request.Request(BASE + path, headers=headers,
+    req = request.Request(BASE + path, headers=headers, method=method,
                           data=None if data is None else json.dumps(data).encode())
     try:
         with HTTP.open(req, timeout=5) as r:
@@ -63,9 +63,31 @@ def main():
         assert call(path)[0] in (401, 403), "missing admin auth: " + path
         assert call(path, client)[0] in (401, 403), "client has admin access: " + path
         assert call(path, admin)[0] == 200, path
-    body = {"handler": "sleep", "payload": {"seconds": 0.25, "pad": "x" * 1000}}
-    key = str(uuid.uuid4())
-    code, response = call("/jobs", client, body, key)
+    # Exercise the actual Swagger defaults, not separately maintained test payloads.
+    def examples(path):
+        return schema["paths"][path]["post"]["requestBody"]["content"]["application/json"]["examples"]
+
+    jobs = examples("/jobs")
+    assert next(iter(jobs)) == "echo", "the first demo should echo immediately"
+    for example in jobs.values():
+        check_job(client, example["value"])
+    schedules = examples("/schedules")
+    assert schedules, "no executable schedule example"
+    for example in schedules.values():
+        body = example["value"]
+        code, raw = call("/schedules", client, body)
+        assert code == 201, f"POST /schedules: HTTP {code}"
+        scheduled = json.loads(raw)
+        path = "/schedules/" + str(uuid.UUID(scheduled["id"]))
+        try:
+            assert scheduled["cron"] == body["cron"] and scheduled["next_run_at"]
+        finally:
+            assert call(path, client, method="DELETE")[0] == 204, "could not disable smoke schedule"
+        print("Swagger schedule: created and disabled")
+
+
+def check_job(client, body):
+    code, response = call("/jobs", client, body)  # Just as Swagger sends it with the optional key blank.
     assert code == 202, f"POST /jobs: HTTP {code}"
     accepted = json.loads(response)
     path = "/jobs/" + str(uuid.UUID(accepted["id"]))
@@ -77,7 +99,11 @@ def main():
         job = json.loads(raw)
         state = job.get("status", job.get("state"))
         if state == "succeeded":
-            print(f"smoke passed; job_id={accepted['id']}")
+            if body["handler"] == "echo":
+                assert job["result"] == body["payload"]
+            if body["handler"] == "sleep":
+                assert job["result"] == {"slept": body["payload"]["seconds"]}
+            print(f"Swagger {body['handler']}: succeeded; job_id={accepted['id']}")
             return
         assert state not in ("failed", "dead_lettered", "cancelled"), state
         time.sleep(0.25)
