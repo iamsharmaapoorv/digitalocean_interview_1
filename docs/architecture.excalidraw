@@ -1,0 +1,498 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": null
+  },
+  "files": {},
+  "elements": [
+    {
+      "id": "user",
+      "type": "rectangle",
+      "x": 32,
+      "y": 30,
+      "width": 240,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "#f1f5f9",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 100001,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": [
+        {
+          "id": "user-text",
+          "type": "text"
+        },
+        {
+          "id": "user-api",
+          "type": "arrow"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "rectangle",
+      "x": 502,
+      "y": 30,
+      "width": 258,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#1e40af",
+      "backgroundColor": "#dbeafe",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 100002,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": [
+        {
+          "id": "api-text",
+          "type": "text"
+        },
+        {
+          "id": "user-api",
+          "type": "arrow"
+        },
+        {
+          "id": "api-db",
+          "type": "arrow"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "rectangle",
+      "x": 32,
+      "y": 252,
+      "width": 240,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#0369a1",
+      "backgroundColor": "#e0f2fe",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 100003,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": [
+        {
+          "id": "worker-text",
+          "type": "text"
+        },
+        {
+          "id": "worker-db",
+          "type": "arrow"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "rectangle",
+      "x": 502,
+      "y": 252,
+      "width": 258,
+      "height": 80,
+      "angle": 0,
+      "strokeColor": "#166534",
+      "backgroundColor": "#dcfce7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 100004,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": [
+        {
+          "id": "db-text",
+          "type": "text"
+        },
+        {
+          "id": "api-db",
+          "type": "arrow"
+        },
+        {
+          "id": "worker-db",
+          "type": "arrow"
+        }
+      ]
+    },
+    {
+      "id": "user-text",
+      "type": "text",
+      "x": 62,
+      "y": 45,
+      "width": 180,
+      "height": 50,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 100005,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "fontSize": 20,
+      "fontFamily": 2,
+      "text": "User\nSwagger UI",
+      "originalText": "User\nSwagger UI",
+      "lineHeight": 1.25,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "user"
+    },
+    {
+      "id": "api-text",
+      "type": "text",
+      "x": 541,
+      "y": 45,
+      "width": 180,
+      "height": 50,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 100006,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "fontSize": 20,
+      "fontFamily": 2,
+      "text": "FastAPI\nPublic HTTP API",
+      "originalText": "FastAPI\nPublic HTTP API",
+      "lineHeight": 1.25,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "api"
+    },
+    {
+      "id": "worker-text",
+      "type": "text",
+      "x": 52,
+      "y": 267,
+      "width": 200,
+      "height": 50,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 100007,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "fontSize": 20,
+      "fontFamily": 2,
+      "text": "Worker process\nRuns job handlers",
+      "originalText": "Worker process\nRuns job handlers",
+      "lineHeight": 1.25,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "worker"
+    },
+    {
+      "id": "db-text",
+      "type": "text",
+      "x": 511,
+      "y": 267,
+      "width": 240,
+      "height": 50,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 100008,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "fontSize": 20,
+      "fontFamily": 2,
+      "text": "Managed PostgreSQL\nJobs, attempts, schedules",
+      "originalText": "Managed PostgreSQL\nJobs, attempts, schedules",
+      "lineHeight": 1.25,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "db"
+    },
+    {
+      "id": "user-api",
+      "type": "arrow",
+      "x": 272,
+      "y": 70,
+      "width": 230,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 200001,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          230,
+          0
+        ]
+      ],
+      "startBinding": {
+        "elementId": "user",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "api",
+        "focus": 0,
+        "gap": 0
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "user-api-label",
+      "type": "text",
+      "x": 291,
+      "y": 41,
+      "width": 189,
+      "height": 21,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 300001,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "text": "Submit / check status",
+      "originalText": "Submit / check status",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "lineHeight": 1.25,
+      "containerId": null
+    },
+    {
+      "id": "api-db",
+      "type": "arrow",
+      "x": 631,
+      "y": 110,
+      "width": 0,
+      "height": 142,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 200002,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          142
+        ]
+      ],
+      "startBinding": {
+        "elementId": "api",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "db",
+        "focus": 0,
+        "gap": 0
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "api-db-label",
+      "type": "text",
+      "x": 649,
+      "y": 168,
+      "width": 144,
+      "height": 21,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 300002,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "text": "Save / read jobs",
+      "originalText": "Save / read jobs",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "lineHeight": 1.25,
+      "containerId": null
+    },
+    {
+      "id": "worker-db",
+      "type": "arrow",
+      "x": 272,
+      "y": 292,
+      "width": 230,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 200003,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          230,
+          0
+        ]
+      ],
+      "startBinding": {
+        "elementId": "worker",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "db",
+        "focus": 0,
+        "gap": 0
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "worker-db-label",
+      "type": "text",
+      "x": 301,
+      "y": 264,
+      "width": 171,
+      "height": 21,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "seed": 300003,
+      "version": 1,
+      "updated": 1,
+      "isDeleted": false,
+      "groupIds": [],
+      "boundElements": null,
+      "text": "Claim / save result",
+      "originalText": "Claim / save result",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "lineHeight": 1.25,
+      "containerId": null
+    }
+  ]
+}

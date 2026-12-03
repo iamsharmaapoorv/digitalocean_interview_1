@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg aria-labelledby="title desc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 822 362" width="822" height="362" role="img">
+  <title id="title">Durable Job API on DigitalOcean</title>
+  <desc id="desc">The user calls the public API. The API and an independent worker both use managed PostgreSQL. There is no direct API-to-worker handoff.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10z" fill="#475569" />
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff" />
+  <rect stroke-width="2" x="32" y="30" width="240" height="80" rx="14" stroke="#475569" fill="#f1f5f9" />
+  <rect stroke-width="2" x="502" y="30" width="258" height="80" rx="14" stroke="#1e40af" fill="#dbeafe" />
+  <rect stroke-width="2" x="32" y="252" width="240" height="80" rx="14" stroke="#0369a1" fill="#e0f2fe" />
+  <rect stroke-width="2" x="502" y="252" width="258" height="80" rx="14" stroke="#166534" fill="#dcfce7" />
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="600" x="152.0" y="65.0" fill="#334155">User</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" x="152.0" y="89.0" fill="#334155">Swagger UI</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="600" x="631.0" y="65.0" fill="#334155">FastAPI</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" x="631.0" y="89.0" fill="#334155">Public HTTP API</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="600" x="152.0" y="287.0" fill="#334155">Worker process</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" x="152.0" y="311.0" fill="#334155">Runs job handlers</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="600" x="631.0" y="287.0" fill="#334155">Managed PostgreSQL</text>
+  <text text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" font-weight="400" x="631.0" y="311.0" fill="#334155">Jobs, attempts, schedules</text>
+  <polyline stroke-width="2" marker-end="url(#tip)" points="272,70 502,70" stroke="#475569" fill="none" />
+  <text text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" x="291" y="57" fill="#475569">Submit / check status</text>
+  <polyline stroke-width="2" marker-end="url(#tip)" points="631,110 631,252" stroke="#475569" fill="none" />
+  <text text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" x="649" y="184" fill="#475569">Save / read jobs</text>
+  <polyline stroke-width="2" marker-end="url(#tip)" points="272,292 502,292" stroke="#475569" fill="none" />
+  <text text-anchor="start" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" x="301" y="280" fill="#475569">Claim / save result</text>
+</svg>
