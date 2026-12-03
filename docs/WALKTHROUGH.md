@@ -2,6 +2,33 @@
 
 Open [the architecture picture](ARCHITECTURE.md). Say: **“The API takes the order, PostgreSQL remembers it, and the worker does it. Getting a job ID is like getting a receipt: it means the order was saved, not that it’s finished.”**
 
+## Live queue demo: one job, 50 jobs, a delayed job, and a 5,000-job burst
+
+On the prepared interview Mac, run:
+
+```sh
+cd /Users/s-coding-interview/apoorv/digitalocean_interview_1
+python3 scripts/queue-demo.py --burst 5000 --pause
+```
+
+Press Enter at each prompt. The demo uses this project's DigitalOcean API and the stored credentials; it does not print tokens.
+
+1. **One job:** submit an echo and read its actual state by ID. `queued` or `running` is a valid first result; `succeeded` means the worker finished.
+2. **50 jobs:** submit 50 different jobs. The demo looks up **every acknowledged ID**, prints the individual results, then counts how many are in each state.
+3. **Delayed job:** submit an echo due five minutes from now. Show its `run_at`, `queued` state and zero attempts before it is due.
+4. **5,000 jobs:** show depth, submit the burst, show exactly how many submissions were acknowledged, then read depth again. Depth is **what is waiting now**, not total submissions: the worker keeps processing during the burst. A busy service may ask the client to retry. The demo reuses the same key on retry to avoid duplicate jobs.
+5. **DLQ:** show the first 20 dead letters and a cursor if there are more. An empty `items` list is a valid result; successful echoes are not supposed to end up here.
+
+**Refresh without submitting again:**
+
+```sh
+python3 scripts/queue-demo.py --status   # latest run: the single, all 50, and delayed job
+python3 scripts/queue-demo.py --depth    # current queue depth
+python3 scripts/queue-demo.py --dlq      # current dead-letter page
+```
+
+Each run saves its IDs under `artifacts/queue-demo/` and prints its exact refresh command. For a small rehearsal omit `--burst 5000`; do not rerun the write command just to refresh. On another machine supply `API_TOKEN` and `ADMIN_TOKEN` privately. For local Compose, specify `--base-url http://127.0.0.1:8080` and use local tokens. An old `BASE_URL` shell setting does not redirect the cloud demo.
+
 ## Run the cloud demo
 
 On the prepared interview Mac, run this from a terminal. It uses the real DigitalOcean app. You don’t need Docker, an open token file, or a token on screen.
